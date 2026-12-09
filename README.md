@@ -1,6 +1,6 @@
-# gagent
+# IRIS-cli
 
-**A small Gemini coding agent that reads, edits, and runs code in your current project.**
+**A coding agent that reads, edits, and runs code in your current project.**
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -46,7 +46,7 @@ uv run iris help                # list flags, chat commands, and coding tools
 uv run iris --model gemini-2.5-flash "Explain this project"
 ```
 
-The installed `gagent` command remains available as an alias.
+The installed `IRIS` command remains available as an alias.
 
 With no task argument, IRIS opens a chat in the current terminal. It greets you, answers each prompt, and carries the conversation forward so follow-up requests can refer to earlier messages. Type `/exit` to close the session; start `uv run iris` again for a fresh conversation.
 
