@@ -1,0 +1,14 @@
+name: Bug report
+description: Report a reproducible problem
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include steps, expected behavior, and relevant output. Remove API keys and secrets.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: gagent version
