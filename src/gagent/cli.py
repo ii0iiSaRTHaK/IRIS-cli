@@ -11,6 +11,7 @@ from rich.prompt import Confirm
 
 from .agent import run_agent
 from .config import get_api_key, has_saved_api_key, key_file_path
+from .retrieval import format_context, index_workspace, retrieve
 
 console = Console()
 
@@ -22,6 +23,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--yes", action="store_true", help="Automatically approve commands flagged as destructive")
     parser.add_argument("--max-steps", type=int, default=int(os.getenv("GAGENT_MAX_STEPS", "20")), help="Maximum model turns (default: 20)")
     parser.add_argument("--timeout", type=int, default=int(os.getenv("GAGENT_COMMAND_TIMEOUT", "30")), help="Command timeout in seconds (default: 30)")
+    parser.add_argument("--rebuild", action="store_true", help="Rebuild the knowledge index when running `iris index`")
     return parser
 
 
@@ -29,8 +31,10 @@ def _print_help() -> None:
     console.print("""[bold cyan]IRIS terminal help[/bold cyan]
 
 [bold]Start[/bold]
-  uv run iris                     Open an interactive, context-preserving chat.
+  uv run iris                     Open an interactive, context-preserving terminal chat.
   uv run iris \"task description\"  Run one coding task and exit.
+  uv run iris index               Build/update the local RAG index.
+  uv run iris search \"query\"     Search indexed code and reference docs.
   uv run iris help                Show this help without calling Gemini.
 
 [bold]Chat commands[/bold]
@@ -43,10 +47,11 @@ def _print_help() -> None:
   --max-steps N                   Limit model turns per message (default: 20).
   --timeout SECONDS               Limit each shell command (default: 30; max: 300).
   --yes                           Approve commands flagged as destructive.
+  --rebuild                       Rebuild index when used with `iris index`.
   --help                          Show command-line options.
 
 [bold]Coding tools IRIS can use[/bold]
-  list_files, read_file, write_file, replace_in_file, search_in_files, run_command
+  list_files, read_file, write_file, replace_in_file, search_in_files, search_knowledge, run_command
 
 Destructive commands require confirmation unless --yes is set. File tools stay inside
 the current project folder. Set GEMINI_API_KEY in the environment, or enter it on the
@@ -78,6 +83,28 @@ def main() -> None:
         console.print("[red]Gemini SDK missing. Install with: pip install -e '.[dev]'[/red]")
         raise SystemExit(2)
     client = genai.Client(api_key=api_key)
+    if args.task and args.task[0].lower() == "index":
+        try:
+            stats = index_workspace(client, Path.cwd(), rebuild=args.rebuild,
+                                    on_progress=lambda phase, done, total: console.print(f"[dim]Embedding {done}/{total} chunks...[/dim]"))
+            console.print(f"[green]Indexed {stats['files']} files and {stats['chunks']} chunks ({stats['updated']} updated, {stats['removed']} removed).[/green]")
+        except Exception as exc:
+            console.print(f"[red]Indexing failed ({type(exc).__name__}): {exc}[/red]")
+            raise SystemExit(1)
+        return
+    if args.task and args.task[0].lower() == "search":
+        query = " ".join(args.task[1:]).strip()
+        if not query:
+            console.print("[red]Give a search query: uv run iris search \"query\"[/red]")
+            raise SystemExit(2)
+        try:
+            index_workspace(client, Path.cwd())
+            results = retrieve(client, Path.cwd(), query)
+            console.print(format_context(results) or "No relevant indexed context found.")
+        except Exception as exc:
+            console.print(f"[red]Search failed ({type(exc).__name__}): {exc}[/red]")
+            raise SystemExit(1)
+        return
     if args.task:
         tasks = [" ".join(args.task)]
     else:
@@ -116,6 +143,8 @@ def main() -> None:
         try:
             result = run_agent(client, task, model=args.model, max_steps=args.max_steps,
                                command_timeout=args.timeout, root=Path.cwd(), confirm=confirm, on_tool=on_tool,
+                               on_index=lambda stats: console.print(f"[dim]RAG index: {stats['files']} files, {stats['chunks']} chunks[/dim]"),
+                               on_rag_error=lambda message: console.print(f"[yellow]{message}[/yellow]"),
                                history=conversation if tasks is None else None)
             console.print(f"\n[bold cyan]IRIS:[/bold cyan] {result}\n")
         except KeyboardInterrupt:
