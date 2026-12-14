@@ -8,10 +8,11 @@ version = "0.1.0"
 description = "A small Gemini-powered coding agent for your terminal"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{name = "gagent contributors"}]
 dependencies = ["google-genai>=1.20.0", "rich>=13.9.0"]
-classifiers = ["Programming Language :: Python :: 3", "Programming Language :: Python :: 3.10", "License :: OSI Approved :: MIT License"]
+classifiers = ["Programming Language :: Python :: 3", "Programming Language :: Python :: 3.10"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
@@ -22,6 +23,9 @@ gagent = "gagent.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+gagent = ["knowledge/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
