@@ -10,7 +10,7 @@ from typing import Callable
 
 MAX_FILE_BYTES = 200_000
 MAX_OUTPUT_CHARS = 12_000
-IGNORED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache"}
+IGNORED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache", ".iris", ".uv-cache", ".next", "dist", "build"}
 DESTRUCTIVE_PATTERNS = (
     re.compile(r"(?:^|[;&|\s])rm(?:\.exe)?(?:\s|$)", re.I),
     re.compile(r"\b(remove-item|del|rmdir|rd)(?:\.exe)?\b", re.I),
